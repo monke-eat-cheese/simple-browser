@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A simple browser-style web page for visiting websites.">
+  <title>Simple Browser</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f3f4f6; color: #111827; }
+    .toolbar { display: flex; align-items: center; gap: .5rem; padding: .75rem; background: #1f2937; }
+    .toolbar button, .toolbar a { min-height: 2.5rem; padding: .5rem .75rem; border: 0; border-radius: .5rem; font: inherit; text-decoration: none; cursor: pointer; }
+    .toolbar button { background: #374151; color: white; }
+    .toolbar button:hover { background: #4b5563; }
+    form { flex: 1; display: flex; gap: .5rem; min-width: 0; }
+    input { flex: 1; min-width: 0; padding: .6rem .8rem; border: 1px solid #d1d5db; border-radius: .5rem; font: inherit; }
+    form button, .toolbar a { background: #2563eb; color: white; }
+    form button:hover, .toolbar a:hover { background: #1d4ed8; }
+    main { flex: 1; min-height: 0; }
+    iframe { display: block; width: 100%; height: 100%; min-height: calc(100vh - 4rem); border: 0; background: white; }
+    .hint { margin: 0; padding: .5rem .75rem; background: #fffbeb; color: #78350f; font-size: .875rem; }
+    @media (max-width: 560px) {
+      .toolbar { flex-wrap: wrap; }
+      form { flex-basis: 100%; order: 2; }
+      .toolbar a { margin-left: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" aria-label="Browser controls">
+    <button id="back" type="button" aria-label="Go back">←</button>
+    <button id="forward" type="button" aria-label="Go forward">→</button>
+    <button id="reload" type="button" aria-label="Reload page">↻</button>
+    <form id="address-form">
+      <input id="address" type="text" inputmode="url" autocomplete="url" aria-label="Website address or search" placeholder="Enter a website or search" value="https://example.com/">
+      <button type="submit">Go</button>
+    </form>
+    <a id="open-tab" href="https://example.com/" target="_blank" rel="noopener noreferrer">Open tab</a>
+  </div>
+  <p class="hint">Some websites block being shown inside another page. Use “Open tab” to visit those sites directly. This page does not bypass network or website restrictions.</p>
+  <main>
+    <iframe id="page" src="https://example.com/" title="Website view" referrerpolicy="no-referrer"></iframe>
+  </main>
+  <script>
+    const form = document.querySelector("#address-form");
+    const address = document.querySelector("#address");
+    const frame = document.querySelector("#page");
+    const openTab = document.querySelector("#open-tab");
+
+    function resolveAddress(value) {
+      const text = value.trim();
+      if (!text) return null;
+      if (/^https?:\/\//i.test(text)) return text;
+      if (/^(localhost|[\w-]+\.)+[a-z]{2,}([/:?#]|$)/i.test(text)) return `https://${text}`;
+      return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+    }
+
+    function navigate(value) {
+      const url = resolveAddress(value);
+      if (!url) return;
+      address.value = url;
+      openTab.href = url;
+      frame.src = url;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      navigate(address.value);
+    });
+    document.querySelector("#back").addEventListener("click", () => {
+      try { frame.contentWindow.history.back(); } catch { /* Cross-origin sites may restrict frame history. */ }
+    });
+    document.querySelector("#forward").addEventListener("click", () => {
+      try { frame.contentWindow.history.forward(); } catch { /* Cross-origin sites may restrict frame history. */ }
+    });
+    document.querySelector("#reload").addEventListener("click", () => {
+      try { frame.contentWindow.location.reload(); } catch { frame.src = frame.src; }
+    });
+  </script>
+</body>
+</html>
